@@ -50,7 +50,7 @@ INFRA_CONFIG = {
     },
 
     # ---------------- File Handling -------------------------------------
-    # Uploaded files are read into memory (BytesIO) and are NEVER written to
+    # Uploaded files are read into memory and are NEVER written to
     # disk or any persistent store. They are discarded when the session ends.
     # The 50 MB cap below prevents memory abuse from very large uploads.
     "file_handling": {
@@ -62,7 +62,7 @@ INFRA_CONFIG = {
     # ------------- Concurrency -----------------------------------------
     # Azure App Service (or a container) should be sized for ~20 concurrent
     # users. Streamlit's server.maxMessageSize and maxUploadSize are set via
-    # .streamlit/config.toml (see companion file). 
+    # .streamlit/config.toml. 
     "concurrency": {
         "max_concurrent_checks": int(os.environ.get("MAX_CONCURRENT_CHECKS", "20")),
     },
@@ -78,7 +78,7 @@ INFRA_CONFIG = {
     },
 
     # --------------- Network & Hosting ---------------------------
-    # Target: Azure App Service (B2/P1v3) or Azure Container Apps.
+    # Target: Azure App Service or Azure Container Apps.
     # Access is restricted to authenticated users via Easy Auth; the app is NOT
     # publicly reachable without a valid token.
     # CORS and allowed-hosts are enforced at the Azure front-door / App Gateway
