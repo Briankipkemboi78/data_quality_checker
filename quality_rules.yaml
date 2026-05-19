@@ -25,7 +25,7 @@
 mandatory_fields:
 
   "NCP M&E":
-    - EntityDisplayID
+    - EntitySystemID
     - Interviewee
     - Enumerator
     - Entity Name
@@ -40,7 +40,7 @@ mandatory_fields:
     - "Yield (kg/ha)"
 
   "FAT Cocoa":
-    - EntityDisplayID
+    - EntitySystemID
     - Entity Name
     - Country
     - Enumerator
@@ -48,7 +48,7 @@ mandatory_fields:
     - Total Score
 
   "CFP 2025":
-    - EntityDisplayID
+    - EntitySystemID
     - Entity Name
     - Country
     - Growing only area includes cocoa and intercrops
@@ -57,27 +57,27 @@ mandatory_fields:
     - Farm Archetype
 
   "M&E Agrochemical":
-    - EntityDisplayID
+    - EntitySystemID
     - Entity Name
     - Country
     - "Which agrochemical products have you used during the last season?"
     - "Active Ingredient Status"
 
   "M&E Herbicide":
-    - EntityDisplayID
+    - EntitySystemID
     - Entity Name
     - Country
     - "Which herbicides have you used during the last season?"
     - "Active Ingredient Status"
 
   "M&E Fertilizer":
-    - EntityDisplayID
+    - EntitySystemID
     - Entity Name
     - Country
     - "If yes, which one"
 
   "M&E GAP Observation":
-    - EntityDisplayID
+    - EntitySystemID
     - Entity Name
     - Country
     - Observation plot nr

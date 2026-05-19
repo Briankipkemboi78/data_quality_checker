@@ -15,7 +15,7 @@ import time
 import threading
 import os
 
-# ── Load .env for local development ───────────────────────────────────────────
+# -------------- Load .env for local development --------------------------------
 # python-dotenv reads .env when present; on Azure, env vars come from
 # App Service Application Settings and this block is safely skipped.
 try:
@@ -24,13 +24,13 @@ try:
 except ImportError:
     pass  # dotenv not installed — fine in production (Azure sets vars directly)
 
-# ── Infrastructure Configuration ───────────────────────────────────────────────
+# ------------------- Infrastructure Configuration --------------------------
 # Reads from environment variables so secrets are never baked into source code.
 # Set these in Azure App Service → Configuration → Application Settings, or
 # in a .env file (excluded from version control) for local development.
 
 INFRA_CONFIG = {
-    # ── Authentication ─────────────────────────────────────────────────────────
+    # ---------------------- Authentication -------------------------------
     # Preferred: Azure AD (Entra ID) via App Service Easy Auth.
     # Fallback:  External identity (e.g. MSAL, Okta) configured via env vars.
     #
@@ -49,26 +49,25 @@ INFRA_CONFIG = {
         "oidc_client_id":     os.environ.get("OIDC_CLIENT_ID", ""),
     },
 
-    # ── File Handling ──────────────────────────────────────────────────────────
+    # ---------------- File Handling -------------------------------------
     # Uploaded files are read into memory (BytesIO) and are NEVER written to
     # disk or any persistent store. They are discarded when the session ends.
     # The 50 MB cap below prevents memory abuse from very large uploads.
     "file_handling": {
         "max_upload_mb":      int(os.environ.get("MAX_UPLOAD_MB", "50")),
-        "persist_uploads":    False,          # Hard-coded: uploads are always ephemeral
+        "persist_uploads":    False,          
         "allowed_extensions": ["xlsx", "xls"],
     },
 
-    # ── Concurrency ────────────────────────────────────────────────────────────
+    # ------------- Concurrency -----------------------------------------
     # Azure App Service (or a container) should be sized for ~20 concurrent
     # users. Streamlit's server.maxMessageSize and maxUploadSize are set via
-    # .streamlit/config.toml (see companion file). The semaphore below provides
-    # an in-process guard so that heavy check jobs don't stack unboundedly.
+    # .streamlit/config.toml (see companion file). 
     "concurrency": {
         "max_concurrent_checks": int(os.environ.get("MAX_CONCURRENT_CHECKS", "20")),
     },
 
-    # ── Logging & Monitoring ───────────────────────────────────────────────────
+    # ----------------- Logging & Monitoring ------------------------------
     # Structured logging to stdout (captured by Azure Monitor / App Insights).
     # PII / sensitive data must NEVER appear in log messages — log only
     # structural metadata (file size, row count, check names, durations).
@@ -78,7 +77,7 @@ INFRA_CONFIG = {
         "appinsights_key":   os.environ.get("APPINSIGHTS_INSTRUMENTATIONKEY", ""),
     },
 
-    # ── Network & Hosting ─────────────────────────────────────────────────────
+    # --------------- Network & Hosting ---------------------------
     # Target: Azure App Service (B2/P1v3) or Azure Container Apps.
     # Access is restricted to authenticated users via Easy Auth; the app is NOT
     # publicly reachable without a valid token.
@@ -92,7 +91,7 @@ INFRA_CONFIG = {
     },
 }
 
-# ── Logging Setup ──────────────────────────────────────────────────────────────
+# -------------------- Logging Setup -----------------------
 logging.basicConfig(
     level=getattr(logging, INFRA_CONFIG["logging"]["level"], logging.INFO),
     format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
@@ -105,7 +104,7 @@ for _noisy in ("urllib3", "fsevents", "watchdog"):
     logging.getLogger(_noisy).setLevel(logging.WARNING)
 
 
-# ── Concurrency Guard ──────────────────────────────────────────────────────────
+# --------------------- Concurrency Check ------------------------------------------
 _check_semaphore = threading.Semaphore(INFRA_CONFIG["concurrency"]["max_concurrent_checks"])
 
 
@@ -120,7 +119,7 @@ def _log_usage(event: str, **metadata):
     logger.info("event=%s %s", event, " ".join(f"{k}={v}" for k, v in safe_meta.items()))
 
 
-# ── Authentication Helper ──────────────────────────────────────────────────────
+# ------------------ Authentication Helper ---------------------------------------
 def _get_authenticated_user() -> dict | None:
     """
     Attempt to read the Azure AD Easy Auth user identity injected by the
@@ -184,10 +183,10 @@ def enforce_auth():
     return user
 
 
-# ── Page Config ────────────────────────────────────────────────────────────────
+# --------- Page Config -----------------------------------------------------
 st.set_page_config(page_title="Cocoa Campaign Data Quality Checker", layout="wide")
 
-# ── Authentication Gate ────────────────────────────────────────────────────────
+# -------- Authentication Gate ------------------------------------------------------
 # Comment out `enforce_auth()` for local development when Easy Auth is unavailable.
 # In production (Azure), this is always active.
 current_user = enforce_auth()
@@ -225,7 +224,7 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# ── Constants ──────────────────────────────────────────────────────────────────
+# ----------------- Constants --------------------------------------------------
 BATCH_SIZE = 50
 
 CHART_COLORS = {
@@ -235,7 +234,7 @@ CHART_COLORS = {
     "clean":     "#2ECC71", "primary":   "#175259",
 }
 
-# ── Load rules from YAML ───────────────────────────────────────────────────────
+# ---------- Load rules from YAML -------------------------------------------------
 
 @st.cache_data(show_spinner=False)
 def load_rules(yaml_path: str) -> dict:
@@ -260,7 +259,7 @@ OUTLIER_COLS:  list = OUTLIER_CFG.get("cols", [])
 OUTLIER_GROUP: str  = OUTLIER_CFG.get("country_col", "Country")
 
 
-# ── Helpers ────────────────────────────────────────────────────────────────────
+# ------------------- Helpers ------------------------------------------------
 
 def safe_str(df):
     out = df.copy()
@@ -313,7 +312,7 @@ def slim_view(issue_df, all_cols, checked_cols=None):
     return issue_df[[c for c in keep if c in issue_df.columns]]
 
 
-# ── Core checks ────────────────────────────────────────────────────────────────
+# --------------- Core checks -------------------------------------------------------
 
 @st.cache_data(show_spinner=False)
 def check_missing(df, cols):
@@ -538,7 +537,7 @@ def check_mandatory(df, sheet_name):
     return result
 
 
-# ── File Load (ephemeral / in-memory only) ─────────────────────────────────────
+# ------ File Load (ephemeral / in-memory only) -------------------
 
 @st.cache_data(show_spinner="📂 Loading file…")
 def load_excel(file_bytes: bytes) -> dict:
@@ -577,7 +576,7 @@ def validate_upload(uploaded_file) -> bytes:
     return file_bytes
 
 
-# ── Excel Export ───────────────────────────────────────────────────────────────
+# -------------- Excel Export -----------------------------------------------------
 
 def build_excel_export(original, results_dict, selected_cols):
     wb = Workbook()
@@ -680,7 +679,7 @@ def build_excel_export(original, results_dict, selected_cols):
     return buf.getvalue()
 
 
-# ── Charts ─────────────────────────────────────────────────────────────────────
+# ------------------------ Charts --------------------------------------------------------------
 
 PLOTLY_LAYOUT = dict(
     font_family="Arial, sans-serif",
@@ -750,7 +749,7 @@ def show_table(tab, issue_df, label, all_cols, checked_cols):
             st.caption(f"{len(issue_df):,} row(s) flagged · Full data in export.")
 
 
-# ── Sidebar ────────────────────────────────────────────────────────────────────
+# ------------------ Sidebar ---------------------------------------
 with st.sidebar:
     st.markdown("### ⚙️ Settings")
     outlier_method = st.radio("Outlier Detection Method", ["IQR", "Z-Score"],
@@ -780,7 +779,7 @@ with st.sidebar:
 
     st.markdown("---")
 
-    # ── Infrastructure Status Panel ────────────────────────────────────────────
+    # ---- Infrastructure Status Panel -----------------
     with st.expander("🔒 Infrastructure & Security", expanded=False):
         st.markdown("**Authentication**")
         auth_provider = INFRA_CONFIG["auth"]["provider"].replace("_", " ").title()
@@ -830,7 +829,7 @@ with st.sidebar:
     )
 
 
-# ── File Upload ────────────────────────────────────────────────────────────────
+# ------- File Upload ----------------------
 uploaded = st.file_uploader(
     f"📂 Upload Campaign Excel File (.xlsx) — max {INFRA_CONFIG['file_handling']['max_upload_mb']} MB",
     type=INFRA_CONFIG["file_handling"]["allowed_extensions"],
@@ -855,7 +854,7 @@ if not sheet_names:
     st.error("No non-empty sheets found.")
     st.stop()
 
-# ── Sheet Selection ────────────────────────────────────────────────────────────
+# --- Sheet Selection ---------------------------------------------------
 def on_sheet_change():
     prev = st.session_state.get("last_sheet")
     if prev and f"col_select_{prev}" in st.session_state:
@@ -881,7 +880,7 @@ st.markdown(
 )
 st.dataframe(safe_str(df.head(50)), use_container_width=True, height=220)
 
-# ── Column Selection ───────────────────────────────────────────────────────────
+# ----- Column Selection -------------------------------------------------
 st.markdown("<div class='section-header'>Select Columns to Check</div>", unsafe_allow_html=True)
 
 all_cols = df.columns.tolist()
@@ -918,7 +917,7 @@ if not selected_cols:
     st.info("Select at least one column above to run quality checks.")
     st.stop()
 
-# ── Run Checks (semaphore-guarded for concurrency) ─────────────────────────────
+# ------------- Run Checks (semaphore-guarded for concurrency) ---------------------
 t_start = time.perf_counter()
 
 acquired = _check_semaphore.acquire(blocking=False)
@@ -975,7 +974,7 @@ _log_usage(
     total_issues=sum(len(v) for v in results.values()),
 )
 
-# ── Metrics ────────────────────────────────────────────────────────────────────
+# ------- Metrics ---------------------------------------
 st.markdown("<div class='section-header'>📊 Quality Summary</div>", unsafe_allow_html=True)
 
 all_issue_df = safe_concat(list(results.values()), list(df.columns))
@@ -988,7 +987,7 @@ for i, (label, frame) in enumerate(results.items(), 1):
             "Outliers": "📉", "Data Type Issues": "🔠", "Domain Rule Violations": "🚫"}.get(label, "🔍")
     cols_m[i].metric(f"{icon} {label}", f"{len(frame):,}")
 
-# ── Charts ─────────────────────────────────────────────────────────────────────
+# ---------------------- Charts -----------------------------------------------
 st.markdown("<div class='section-header'>📈 Visual Analytics</div>", unsafe_allow_html=True)
 
 issue_counts = {k: len(v) for k, v in results.items()}
@@ -1001,7 +1000,7 @@ with c2:
 with st.expander("📊 Column Completeness (Null % by Column)", expanded=False):
     st.plotly_chart(chart_completeness(df, selected_cols), use_container_width=True, config={"displayModeBar": False})
 
-# ── Column Stats ───────────────────────────────────────────────────────────────
+# ---------- Column Stats ---------------------------------------------
 with st.expander("📈 Column-Level Statistics", expanded=False):
     stats = []
     for col in selected_cols:
@@ -1015,7 +1014,7 @@ with st.expander("📈 Column-Level Statistics", expanded=False):
         })
     st.dataframe(pd.DataFrame(stats), use_container_width=True)
 
-# ── Issue Tabs ─────────────────────────────────────────────────────────────────
+# ------- Issue Tabs ------------------------------------------------------
 st.markdown("<div class='section-header'>Issue Details</div>", unsafe_allow_html=True)
 
 tab_labels = list(results.keys()) + ["📋 All Issues"]
@@ -1033,7 +1032,7 @@ with tabs[-1]:
         st.dataframe(safe_str(disp), use_container_width=True, height=380)
         st.caption(f"{total_issues:,} total unique issue row(s)")
 
-# ── Export ─────────────────────────────────────────────────────────────────────
+# --------------------- Export -----------------------------------------------
 st.markdown("<div class='section-header'>⬇️ Export Results</div>", unsafe_allow_html=True)
 
 if all_issue_df.empty:
